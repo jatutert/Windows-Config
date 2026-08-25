@@ -23,29 +23,19 @@
 #   For Personal and/or Education Use Only ! 
 #
 #
-$OOBECVersion    = "1"
-$OOBECBuild      = "037"
-$OOBECUpdate     =  "2"
-$OOBECChannel    = "Canary"
-$OOBECBuildDate  = "25 juli 2026"
-#
-#
-#   LET OP
-#   Configuratie van Powershell versie 7 wordt NIET meer gedaan vanwege foutmelding No applicable license found bij aanroep pwsh
+#   Version 1
+#   Build   037
+#   Update  1
+#   Channel Canary
+#   Date    25 juli 2026
 #
 #
 Clear-Host
 #
 #
 Write-Host "Out of Box Experience (OOBE) configurator" -ForegroundColor Green
-Write-Host "Version $OOBECVersion Build $OOBECBuild Update $OOBECUpdate" -ForegroundColor Green
+Write-Host "Version 1 Build 37 Update 1" -ForegroundColor Green
 Write-Host "Created by TutSOFT for personal and/or educational use" -ForegroundColor Green
-#
-#
-cmd /c "echo ======== Start OOBE Configurator by TutSOFT ========" >> c:\Scripts\VM-OOBE-LOG.txt
-cmd /c "date/t" >> c:\Scripts\VM-OOBE-LOG.txt
-cmd /c "time/t" >> c:\Scripts\VM-OOBE-LOG.txt
-cmd /c "echo ====================================================" >> c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   #######################################################################
@@ -67,7 +57,7 @@ else {
     Write-Host "This virtual machine runs Windows Desktop" -ForegroundColor Green
 }
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 1 Bepalen Windows Desktop of Windows Server voltooid"
+echo "STAP 1 Bepalen Windows Desktop of Windows Server voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   ###########################################
@@ -85,7 +75,7 @@ Catch {
 }
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 2 Hulpdiretories maken voltooid"
+echo "STAP 2 Hulpdiretories maken voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   ###########################################
@@ -96,7 +86,7 @@ Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 2 Hulpdiretories maken
 Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-VM-OOBE/SXN-LAB-VM-OOBE/PS-Windows-VM-OOBE-Latest.ps1 -OutFile C:\Scripts\PS-Windows-VM-OOBE-Latest.ps1
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 3 Downloaden Script naar directory Scripts voltooid"
+echo "STAP 3 Downloaden Script naar directory Scripts voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   ###########################################
@@ -266,20 +256,13 @@ if ($AdapterConfig) {
 
         Write-Host "Nieuw IP-adres wordt: $NewIP"
 
-        #
-        #   Bepalen huidige Gateway instelling
-        #
-
-        $Route = Get-NetRoute -InterfaceIndex $InterfaceIndex `
-                            -DestinationPrefix "0.0.0.0/0" |
-                Sort-Object RouteMetric |
-                Select-Object -First 1
-        if ($null -ne $Route) {
-            $Gateway = $Route.NextHop
-        }
-        else {
-            $Gateway = $null
-        }
+        # Bepaal huidige default gateway (indien aanwezig)
+        $Gateway = (
+            Get-NetRoute -InterfaceIndex $InterfaceIndex `
+                         -DestinationPrefix "0.0.0.0/0" |
+            Sort-Object RouteMetric |
+            Select-Object -First 1
+        ).NextHop
 
         #
         #   Verwijder bestaande statische IPv4-adressen
@@ -291,6 +274,7 @@ if ($AdapterConfig) {
 
         # Wacht kort zodat Windows de wijzigingen verwerkt
         Start-Sleep -Seconds 2
+
 
         #
         #   Stel nieuw statisch IP-adres in
@@ -729,14 +713,14 @@ echo "STAP 16 Powershell klaarmaken voor gebruik gestart" | Add-Content c:\Scrip
 
 #   Powershell Gallery vetrouwen 
 Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-#   pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
 
 #   Voorkeuren instellen voor gedrag van dit script Powershell 5
-#   $ConfirmPreference = 'None'
-#   $ErrorActionPreference = 'Stop'
+$ConfirmPreference = 'None'
+$ErrorActionPreference = 'Stop'
 #   Voorkeuren instellen voor gedrag van dit script Powershell 7
-#   pwsh -c $ConfirmPreference = 'None'
-#   pwsh -c $ErrorActionPreference = 'Stop'
+pwsh -c $ConfirmPreference = 'None'
+pwsh -c $ErrorActionPreference = 'Stop'
 
 #   TLS protocol versie 1.2 
 Try {
@@ -747,12 +731,12 @@ Catch {
 } 
 #
 #
-#   Try {
-#       pwsh -c [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-#   }
-#   Catch {
-#       Write-Host "[Powershell 7] TLS Protocol versie 1.2 instellen zorgde voor een error"
-#   } 
+Try {
+    pwsh -c [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+}
+Catch {
+    Write-Host "[Powershell 7] TLS Protocol versie 1.2 instellen zorgde voor een error"
+} 
 #
 #
 #   ###################
@@ -775,14 +759,14 @@ Catch {
 } 
 #
 #
-#   Try { 
-#       Write-Host "[Powershell 7] NuGet provider en PowerShellGet bijwerken" -ForegroundColor White
-#       pwsh -c Install-Module -Name PowerShellGet -Force -AllowClobber -AcceptLicense -Confirm:$false
-#       pwsh -c Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false
-#   }
-#   Catch {
-#      Write-Host "[Powershell 7] NuGet Provider en Powershell Get bijwerken is niet gelukt"
-#   } 
+Try { 
+    Write-Host "[Powershell 7] NuGet provider en PowerShellGet bijwerken" -ForegroundColor White
+    pwsh -c Install-Module -Name PowerShellGet -Force -AllowClobber -AcceptLicense -Confirm:$false
+    pwsh -c Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false
+}
+Catch {
+    Write-Host "[Powershell 7] NuGet Provider en Powershell Get bijwerken is niet gelukt"
+} 
 #
 #
 #   ###################
@@ -799,13 +783,13 @@ Catch {
 } 
 #
 #
-#   Try { 
-#       pwsh -c Install-Module -Name PSWindowsUpdate -Force
-#       pwsh -c Import-Module PSWindowsUpdate
-#   } 
-#   Catch {
-#       Write-Host "[Powershell 7] Powershell Module Windows Update installatie is niet gelukt"
-#   } 
+Try { 
+    pwsh -c Install-Module -Name PSWindowsUpdate -Force
+    pwsh -c Import-Module PSWindowsUpdate
+} 
+Catch {
+    Write-Host "[Powershell 7] Powershell Module Windows Update installatie is niet gelukt"
+} 
 
 #
 #
@@ -823,13 +807,13 @@ Catch {
 } 
 
 
-#   Try { 
-#       Write-Host "[Powershell 7] Remote configureren ..." -ForegroundColor White
-#       pwsh -c Enable-PSRemoting -Force
-#   } 
-#   Catch {
-#       Write-Host "Powershell 7 Remote Config is niet gelukt"
-#   } 
+Try { 
+    Write-Host "[Powershell 7] Remote configureren ..." -ForegroundColor White
+    pwsh -c Enable-PSRemoting -Force
+} 
+Catch {
+    Write-Host "Powershell 7 Remote Config is niet gelukt"
+} 
 #
 #   ###################
 #   Stap 16E Powershell 5 en 7 Active Directory
@@ -850,7 +834,7 @@ if ($osInfo.ProductType -eq 1) {
     #
     Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
     #
-    #   pwsh -c Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
+    pwsh -c Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
     #
 }
 
@@ -896,9 +880,9 @@ if ($MatchingIP) {
     Set-PSRepository -Name PSGallery -InstallationPolicy Trusted 
     Install-Module -Name Az -Repository PSGallery -Force
     #
-    #   Write-Host "[Powershell 7] Installeren Azure modules (duurt soms erg lang) ..."
-    #   pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted 
-    #   pwsh -c Install-Module -Name Az -Repository PSGallery -Force
+    Write-Host "[Powershell 7] Installeren Azure modules (duurt soms erg lang) ..."
+    pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted 
+    pwsh -c Install-Module -Name Az -Repository PSGallery -Force
 } 
 #
 #
@@ -912,7 +896,7 @@ Write-Host "[Powershell] Help bijwerken ..."
 
 Update-Help -force -ea 0
 
-#   pwsh -c Update-Help -force -ea 0
+pwsh -c Update-Help -force -ea 0
 
 
 #
@@ -957,7 +941,7 @@ Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config
 Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/ad_gebruikers.csv -OutFile "C:\Scripts\ad_gebruikers.csv" 
 #
 #
-cmd /c "echo Stap 17 Scripts downloaden is gereed >> c:\Scripts\VM-OOBE-LOG.txt
+cmd /c "echo Deel 5 Scripts downloaden is gereed >> c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   ###########################################
@@ -1015,13 +999,13 @@ if ($osInfo.ProductType -ne 1) {
     }
     #
     #
-    cmd /c "echo Stap 18 Windows Server SSH en WinRM is gereed" >> c:\Scripts\VM-OOBE-LOG.txt
+    cmd /c "echo Deel 6 Windows Server SSH en WinRM is gereed" >> c:\Scripts\VM-OOBE-LOG.txt
 } 
 #
 #
 #   ###########################################
 #   ###########################################
-#   Stap 19 Windows Server Firewall Poorten
+#   DEEL 7 Windows Server Firewall Poorten
 #   ###########################################
 #   ###########################################
 #

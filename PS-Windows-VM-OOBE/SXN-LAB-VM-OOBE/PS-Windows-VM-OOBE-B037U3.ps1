@@ -25,9 +25,9 @@
 #
 $OOBECVersion    = "1"
 $OOBECBuild      = "037"
-$OOBECUpdate     =  "3"
+$OOBECUpdate     =  "2"
 $OOBECChannel    = "Canary"
-$OOBECBuildDate  = "26 juli 2026"
+$OOBECBuildDate  = "25 juli 2026"
 #
 #
 #   LET OP
@@ -125,7 +125,7 @@ else {
 }
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 4 VMware Tools installeren voltooid"
+echo "STAP 4 VMWare Tools installeren voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   ######################
@@ -166,7 +166,7 @@ if ($osInfo.ProductType -ne 1) {
 }
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 5 Gebruiker Administrator vrijgeven en instellen als default gebruikers is voltooid"
+echo "STAP 5 Gebruiker Administrator vrijgeven en instellen als default gebruiker is voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ######################
@@ -208,7 +208,7 @@ if ($osInfo.ProductType -eq 1) {
 }
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 6 Windows Services uitschakelen is voltooid"
+echo "STAP 6 Windows Services uitschakelen voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ######################
@@ -332,7 +332,7 @@ else {
 }
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 7 IP adres instellingen aanpassen is voltooid"
+echo "STAP 7 IP Adres instellingen aanpassen voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ######################
@@ -358,7 +358,7 @@ Catch {
 } 
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 8 NIC 1 van Public naar Private zetten is voltooid"
+echo "STAP 8 Netwerkkaart 1 van Publiek naar Privaat zetten voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ####################
@@ -383,7 +383,7 @@ if ($osInfo.ProductType -eq 1) {
 }
 #
 #
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 9 Windows Desktop Policies instellen is voltooid"
+echo "STAP 9 Windows Desktop Policies instellen voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ####################
@@ -676,7 +676,7 @@ if ($osInfo.ProductType -ne 1) {
 #   ####################
 #
 #
-Write-Host "[Stap14G] Microsoft.Sysinternals.RAMMap" -ForegroundColor Gray
+Write-Host "[STap14G] Microsoft.Sysinternals.RAMMap" -ForegroundColor Gray
 #
 winget install Microsoft.Sysinternals.RAMMap --scope machine --accept-package-agreements --accept-source-agreements
 #
@@ -745,14 +745,14 @@ Try {
 Catch {
     Write-Host "[Powershell 5] TLS Protocol versie 1.2 instellen zorgde voor een error"
 } 
-
+#
+#
 #   Try {
 #       pwsh -c [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 #   }
 #   Catch {
 #       Write-Host "[Powershell 7] TLS Protocol versie 1.2 instellen zorgde voor een error"
 #   } 
-
 #
 #
 #   ###################
@@ -773,7 +773,8 @@ Try {
 Catch {
     Write-Host "[Powershell 5] NuGet Provider en Powershell Get bijwerken is niet gelukt"
 } 
-
+#
+#
 #   Try { 
 #       Write-Host "[Powershell 7] NuGet provider en PowerShellGet bijwerken" -ForegroundColor White
 #       pwsh -c Install-Module -Name PowerShellGet -Force -AllowClobber -AcceptLicense -Confirm:$false
@@ -782,7 +783,6 @@ Catch {
 #   Catch {
 #      Write-Host "[Powershell 7] NuGet Provider en Powershell Get bijwerken is niet gelukt"
 #   } 
-
 #
 #
 #   ###################
@@ -797,7 +797,8 @@ Try {
 Catch {
     Write-Host "[Powershell 5] Powershell Module Windows Update installatie is niet gelukt"
 } 
-
+#
+#
 #   Try { 
 #       pwsh -c Install-Module -Name PSWindowsUpdate -Force
 #       pwsh -c Import-Module PSWindowsUpdate
@@ -969,7 +970,7 @@ if ($osInfo.ProductType -ne 1) {
     #
     #
     #   ###########################################
-    #   Stap 18A SSH Server
+    #   SSH Server
     #   ###########################################
     #
     #
@@ -992,7 +993,7 @@ if ($osInfo.ProductType -ne 1) {
     #
     #
     #   ###########################################
-    #   Stap 18B WinRM Service
+    #   WinRM Service
     #   ###########################################
     #
     #
@@ -1030,7 +1031,7 @@ if ($osInfo.ProductType -ne 1) {
     #
     #
     #   ###########################################
-    #   Stap 19A SQL Server
+    #   SQL Server
     #   ###########################################
     #
     #
@@ -1042,10 +1043,11 @@ if ($osInfo.ProductType -ne 1) {
     #
     #
 }
+
 #
 #
 #   ###################
-#   Stap 19B Windows Firewall WinRM HTTP Config 
+#   Windows Firewall WinRM Config 
 #   ###################
 #
 #
@@ -1055,15 +1057,7 @@ Try {
 }
 Catch {
     Write-Host "[Windows Firewall] WinRM HTTP Configuratie is niet gelukt"
-}
-#
-#
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 19B Windows Firewall WinRM HTTP configuratie is voltooid"
-#
-#
-#   ###################
-#   Stap 19C Windows Firewall WinRM HTTPS Config 
-#   ###################
+} 
 #
 #
 Try {
@@ -1082,13 +1076,11 @@ Catch {
     Write-Host "[Windows Firewall] WinRM HTTPS Configuratie is niet gelukt"
 } 
 #
-#
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 19C Windows Firewall WinRM HTTPS configuratie is voltooid"
-#
+
 #
 #
 #   ###########################################
-#   Stap 20 Installeren Windows Updates
+#   Installeren Windows Updates
 #   ###########################################
 #
 #
@@ -1100,11 +1092,10 @@ Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 19C Windows Firewall W
 
 Get-WindowsUpdate -Install -AcceptAll -IgnoreReboot
 
-Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 20 Installeren Windows Updates is voltooid"
 #
 #
 #   ###########################################
-#   Stap 21 Herstarten Virtuele machine
+#   Herstarten Virtuele machine
 #   ###########################################
 #
 #

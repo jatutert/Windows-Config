@@ -26,52 +26,98 @@ Clear-Host
 #    @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@2
 #
 #
-#       Windows Desktop and Windows Server 
-#       Out of Box Experience Configurator
+#   Windows Desktop and Windows Server 
+#   Out of Box Experience Configurator
 #
 #
-#       Makes your Windows ready for any use ! 
+#   Makes your Windows ready for any use ! 
 #
 #
-#
-#       Version 1
-#       Build   038
-#       Channel Canary
-#       Date    21 Augustus 2026 / August 21 2026
+#   ###############################################################################
+#   Changelog
+#   ###############################################################################
 #
 #
+#   26juli  37  4   Introductie Write Log functie 
+#   27juli  38  0   Stappenteller door middel van variabele en Implementatie delen en nieuwe volgorde 
+#   27juli  38  1   Bugfixes na eerste run B38
+#   27juli  38  2   Andere volgorde eerste deel en Execution Policy aanpassen
+#   27juli  39  0   Google Gemini Check script Bugfixes gedaan
+#   27juli  39  1   
+#   27juli  39  2   
+#   29juli  39  3   Active Directory User Import nieuwe naam script en CSV verwerkt in script
+#   25aug   40  0   Git in plaats van Nano en download nieuwe AD scripts aangepast en meer runtimes install
+#
+#   LET OP
+#   Configuratie van Powershell versie 7 wordt NIET meer gedaan vanwege foutmelding No applicable license found bij aanroep pwsh
 #
 #
-Write-Host "Out of Box Experience (OOBE) configurator" -ForegroundColor Green
-Write-Host "Version 1 Build 38 Channel Canary" -ForegroundColor Green
-Write-Host "Created by TutSOFT for personal and/or educational use" -ForegroundColor Green
+#   ###############################################################################
+#   Vullen variabelen
+#   ###############################################################################
 #
 #
-#   #######################################################################
-#   Alle Windows 
-#   #######################################################################
+Write-Host "Vullen variabelen"
 #
 #
-#   ###########################################
-#   STAP 1 Bepalen Windows Desktop of Windows Server 
-#   ###########################################
+$OOBECVersion    = "1"
+$OOBECBuild      = "040"
+$OOBECUpdate     =  "3"
+$OOBECChannel    = "Canary"
+$OOBECBuildDate  = "25 Augustus 2026"
+#
+[int] $stappenteller=0
 #
 #
-$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+#   ###############################################################################
+#   Definitie Functies
+#   ###############################################################################
 #
-if ($osInfo.ProductType -ne 1) {
-    Write-Host "This virtual machine runs Windows Server" -ForegroundColor Green
+#
+Write-Host "Definitie Functies"
+#
+#
+function Write-Log {
+    param(
+        [string]$Message,
+        [string]$LogFile = "C:\Scripts\VM-OOBE-LOG.txt"
+    )
+
+    $TimeStamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    Add-Content -Path $LogFile -Value "$TimeStamp - $Message"
 }
-else {
-    Write-Host "This virtual machine runs Windows Desktop" -ForegroundColor Green
+#
+#
+#   ###############################################################################
+#   Check Admin rechten huidige gebruiker
+#   ###############################################################################
+#
+#
+Write-Host "Controleer of het script met Administrator-rechten wordt uitgevoerd"
+#
+$CurrentUser = [Security.Principal.WindowsIdentity]::GetCurrent()
+$Principal   = New-Object Security.Principal.WindowsPrincipal($CurrentUser)
+#
+if (-not $Principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Error "Dit script moet worden uitgevoerd met Administrator-rechten."
+    exit 1
 }
 #
-echo "STAP 1 Bepalen Windows Desktop of Windows Server voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+Write-Host "Administrator-rechten bevestigd. Script gaat verder..." -ForegroundColor Green
+#
+#
+#   ###############################################################################
+#   Initialisatie
+#   ###############################################################################
+#
+#
+Write-Host "Initialisatie"
 #
 #
 #   ###########################################
-#   STAP 2 Hulpdirectories aanmaken
+#   Hulpdirectories aanmaken
 #   ###########################################
+#
 #
 #
 Try { 
@@ -80,26 +126,86 @@ Try {
     mkdir "C:\Scripts" -Force | Out-Null
 }
 Catch {
-Write-Host "Directories konden niet worden gemaakt!"
+    Write-Host "Directories konden niet worden gemaakt!" -ForegroundColor Red
 }
 #
 #
-echo "STAP 2 Hulpdiretories maken voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+#   Build 39 Update 1 Moet in deze volgorde omdat hierboven pas directory Scripts wordt aangemaakt
+#
+Write-Host "STAP $stappenteller A Hulpdirectories maken" -ForegroundColor Gray
+Write-Log "STAP $stappenteller A Hulpdirectories maken"
 #
 #
 #   ###########################################
-#   STAP 3 Downloaden Script
+#   Bepalen Windows Desktop of Windows Server 
 #   ###########################################
 #
+#
+Write-Host "STAP $stappenteller B Bepalen Windows Desktop of Windows Server" -ForegroundColor Gray
+Write-Log "STAP $stappenteller B Bepalen Windows Desktop of Windows Server"
+#
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+#
+if ($osInfo.ProductType -ne 1) {
+    Write-Host "This virtual machine runs Windows Server" -ForegroundColor Gray
+    Write-Log "This virtual machine runs Windows Server"
+}
+else {
+    Write-Host "This virtual machine runs Windows Desktop" -ForegroundColor Gray
+    Write-Log "This virtual machine runs Windows Desktop"
+}
+#
+#
+#   ###########################################
+#   Downloaden Script
+#   ###########################################
+#
+#
+Write-Host "STAP $stappenteller C Downloaden Script naar directory Scripts" -ForegroundColor Gray
+Write-Log "STAP $stappenteller C Downloaden Script naar directory Scripts"
 #
 Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-VM-OOBE/SXN-LAB-VM-OOBE/PS-Windows-VM-OOBE-Latest.ps1 -OutFile C:\Scripts\PS-Windows-VM-OOBE-Latest.ps1
 #
 #
-echo "STAP 3 Downloaden Script naar directory Scripts voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+#   ###########################################
+#   ExecutionPolicy Aanpassen 
+#   ###########################################
+#
+#
+Set-ExecutionPolicy Bypass -Scope LocalMachine -Force
+#
+#
+Clear-Host
+#
+#
+#   ###############################################################################
+#   DEEL 0 Welkom
+#   ###############################################################################
+#
+#
+Write-Host "Out of Box Experience (OOBE) configurator" -ForegroundColor Blue
+Write-Log "Out of Box Experience (OOBE) configurator"
+Write-Host "Version $OOBECVersion Build $OOBECBuild Update $OOBECUpdate Channel $OOBECChannel" -ForegroundColor Blue
+Write-Log "Version $OOBECVersion Build $OOBECBuild Update $OOBECUpdate Channel $OOBECChannel"
+Write-Host "Created by TutSOFT for personal and/or educational use" -ForegroundColor Blue
+Write-Log "Created by TutSOFT for personal and/or educational use"
+
+
+
+#   ###############################################################################
+#   DEEL 1 Virtuele Machine 
+#   ###############################################################################
+#
+#
+Write-Host "Deel 1 Virtuele Machine" -ForegroundColor White
+Write-Log "Deel 1 Virtuele Machine"
+#
+#
+$stappenteller++
 #
 #
 #   ###########################################
-#   STAP 4 VMWare Tools installeren zodat verbinding met de buitenwereld aanwezig is voor de huidige VM
+#   VMWare Tools installeren zodat verbinding met de buitenwereld aanwezig is voor de huidige VM
 #   ###########################################
 #
 #
@@ -107,28 +213,38 @@ $registryPath = "HKLM:\SOFTWARE\VMware, Inc.\VMware Tools"
 #
 if (-not (Test-Path -Path $registryPath)) {
     #
-    Write-Host "[VMware Tools] Installeren ..." -ForegroundColor Gray
+    Write-Host "STAP $stappenteller [VMware Tools] Installeren ..." -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [VMware Tools] Installeren ..."
     #
     Try { 
         Start-Process -FilePath "c:\vmware-tools\setup.exe" "/s", "/v/qn", "REBOOT=ReallySuppress", "EULAS_AGREED=1" -Wait
     }
     Catch {
-        Write-Host "Installatie VMware Tools gaf een fout"
-        echo "Installatie VMware Tools gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+        Write-Host "STAP $stappenteller [VMware Tools] gaf een fout" -ForegroundColor Red
+        Write-Log "STAP $stappenteller [VMware Tools] gaf een fout"
     } 
     #
 }
 else {
-        Write-Host "[VMware Tools] Installatie niet noodzakelijk ..." -ForegroundColor Gray
-        echo "Installatie VMware Tools is niet noodzakelijk" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+        Write-Host "STAP $stappenteller [VMware Tools] Installatie is niet noodzakelijk ..." -ForegroundColor Gray
+        Write-Log "STAP $stappenteller [VMware Tools] Installatie is niet noodzakelijk"
 }
 #
 #
-echo "STAP 4 VMWare Tools installeren voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+#   ###############################################################################
+#   DEEL 2 Windows
+#   ###############################################################################
+#
+#
+Write-Host "Deel 2 Windows" -ForegroundColor White
+Write-Log "Deel 2 Windows"
+#
+#
+$stappenteller++
 #
 #
 #   ######################
-#   STAP 5 Gebruiker Administrator vrijgeven en instellen als default gebruiker
+#   DEEL 2 Windows Gebruiker Administrator vrijgeven en instellen als default gebruiker
 #   ######################
 #
 #
@@ -136,7 +252,8 @@ $osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
 if ($osInfo.ProductType -ne 1) {
     #
     #
-    Write-Host "Stap 5A Gebruiker Administrator op Windows Server vrijgeven"   -ForegroundColor Gray
+    Write-Host "Stap $stappenteller A Gebruiker Administrator op Windows Server vrijgeven"   -ForegroundColor Gray
+    Write-Log "Stap $stappenteller A Gebruiker Administrator op Windows Server vrijgeven"
     #
     Try {
         Enable-LocalUser -Name "Administrator"
@@ -144,11 +261,12 @@ if ($osInfo.ProductType -ne 1) {
         Set-LocalUser -Name "Administrator" -Password $Password
     }
     Catch {
-        Write-Host "Gebruiker Administrator vrijgeven gaf een fout"
-        echo "Gebruiker Administrator vrijgeven gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+        Write-Host "Gebruiker Administrator vrijgeven gaf een fout" -ForegroundColor Red
+        Write-Log "Gebruiker Administrator vrijgeven gaf een fout"
     } 
     #
-    Write-Host "Stap 5B Automatische inlog aanpassen van labadmin naar administrator"   -ForegroundColor Gray
+    Write-Host "Stap $stappenteller B Automatische inlog aanpassen van labadmin naar administrator"   -ForegroundColor Gray
+    Write-Log "Stap $stappenteller B Automatische inlog aanpassen van labadmin naar administrator"
     #
     Try {
         $RegPath = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"
@@ -158,22 +276,23 @@ if ($osInfo.ProductType -ne 1) {
         Set-ItemProperty -Path $RegPath -Name "DefaultDomainName" -Value "."
     }
     Catch {
-        Write-Host "Automatische inlog aanpassen van labadmin naar administrator gaf een fout"
-        echo "Automatische inlog aanpassen van labadmin naar administrator gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
+        Write-Host "Automatische inlog aanpassen van labadmin naar administrator gaf een fout" -ForegroundColor Red
+        Write-Log "Automatische inlog aanpassen van labadmin naar administrator gaf een fout"
     } 
     #
 }
 #
 #
-echo "STAP 5 Gebruiker Administrator vrijgeven en instellen als default gebruiker is voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+$stappenteller++
 #
 #
 #   ######################
-#   STAP 6 Windows Services Uitschakelen 
+#   DEEL 2 Windows Services Uitschakelen 
 #   ######################
 #
 #
-Write-Host "Stap 6 Windows Services stoppen en ook uitschakelen om geheugen te besparen ..." -ForegroundColor Gray
+Write-Host "Stap $stappenteller Windows Services stoppen en ook uitschakelen om geheugen te besparen ..." -ForegroundColor Gray
+Write-Log "Stap $stappenteller Windows Services stoppen en ook uitschakelen om geheugen te besparen ..."
 #
 mkdir "$env:USERPROFILE\.TutSOFT\OOBE\winservices" -Force | Out-Null
 $OOBE_Config_Services = "$env:USERPROFILE\.TutSOFT\OOBE\winservices\VM-OOBE-Config-Services-Latest.ps1"
@@ -207,15 +326,52 @@ if ($osInfo.ProductType -eq 1) {
 }
 #
 #
-echo "STAP 6 Windows Services uitschakelen voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+$stappenteller++
+#
+#
+#   ####################
+#   DEEL 2 Windows Desktop Policies instellen 
+#   ####################
+#
+#   Windows Desktop
+#
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+if ($osInfo.ProductType -eq 1) {
+
+    Write-Host "Nieuwsfeed uitzetten Windows Desktop" -ForegroundColor Gray
+    Write-Log "Nieuwsfeed uitzetten Windows Desktop gestart"
+
+    New-Item -Path "HKLM:\Software\Policies\Microsoft\Dsh" -Force | Out-Null
+
+    Set-ItemProperty `
+        -Path "HKLM:\Software\Policies\Microsoft\Dsh" `
+        -Name "AllowNewsAndInterests" `
+        -Type DWord `
+        -Value 0
+
+}
+#
+#
+#   ###############################################################################
+#   DEEL 3 Netwerk 
+#   ###############################################################################
+#
+#
+#
+Write-Host "Deel 3 Netwerk" -ForegroundColor White
+Write-Log "Deel 3 Netwerk"
+#
+#
+$stappenteller++
 #
 #
 #   ######################
-#   Stap 7 IP Adres en DNS Instellingen 
+#   DEEL 3 Netwerk IP Adres en DNS Instellingen 
 #   ######################
 #
 #
-Write-Host "Stap 7 IP-Adres en DNS-instellingen aanpassen"
+Write-Host "STAP $stappenteller IP-Adres en DNS-instellingen aanpassen" -ForegroundColor Gray
+Write-Log "STAP $stappenteller IP-Adres en DNS-instellingen aanpassen gestart"
 #
 #
 
@@ -230,9 +386,10 @@ if ($AdapterConfig) {
     $CurrentIP      = $AdapterConfig.IPAddress
     $PrefixLength   = $AdapterConfig.PrefixLength
 
-    Write-Host "Gevonden netwerkkaart:"
-    Write-Host "InterfaceIndex : $InterfaceIndex"
-    Write-Host "Huidig IP      : $CurrentIP"
+    Write-Host "Gevonden netwerkkaart:" -ForegroundColor Gray
+    Write-Host "InterfaceIndex : $InterfaceIndex" -ForegroundColor Gray
+    Write-Host "Huidig IP      : $CurrentIP" -ForegroundColor Gray
+    Write-Log "Huidig IP      : $CurrentIP"
 
     # Bepaal netwerkdeel (eerste drie octetten)
     $Octets = $CurrentIP.Split('.')
@@ -263,15 +420,23 @@ if ($AdapterConfig) {
 
     if ($NewIP) {
 
-        Write-Host "Nieuw IP-adres wordt: $NewIP"
+        Write-Host "Nieuw IP-adres wordt: $NewIP" -ForegroundColor Gray
 
-        # Bepaal huidige default gateway (indien aanwezig)
-        $Gateway = (
-            Get-NetRoute -InterfaceIndex $InterfaceIndex `
-                         -DestinationPrefix "0.0.0.0/0" |
-            Sort-Object RouteMetric |
-            Select-Object -First 1
-        ).NextHop
+        #
+        #   Bepalen huidige Gateway instelling
+        #
+
+        $Route = Get-NetRoute -InterfaceIndex $InterfaceIndex `
+                              -DestinationPrefix "0.0.0.0/0" `
+                              -ErrorAction SilentlyContinue |
+                Sort-Object RouteMetric |
+                Select-Object -First 1
+        if ($null -ne $Route) {
+            $Gateway = $Route.NextHop
+        }
+        else {
+            $Gateway = $null
+        }
 
         #
         #   Verwijder bestaande statische IPv4-adressen
@@ -283,7 +448,6 @@ if ($AdapterConfig) {
 
         # Wacht kort zodat Windows de wijzigingen verwerkt
         Start-Sleep -Seconds 2
-
 
         #
         #   Stel nieuw statisch IP-adres in
@@ -313,27 +477,30 @@ if ($AdapterConfig) {
             Write-Host "DNS-server ingesteld op $DnsServer"
         }
 
-        Write-Host "Netwerkconfiguratie voltooid."
+        Write-Host "STAP $stappenteller Netwerkconfiguratie voltooid."
     }
 }
 else {
 
-    Write-Warning "Geen netwerkkaart gevonden met een IPv4-adres dat begint met 10."
-    Write-Warning "Netwerkinstellingen zijn niet gewijzigd."
-    Write-Warning "Configureer de netwerkkaart handmatig indien nodig."
+    Write-Warning "Geen netwerkkaart gevonden met een IPv4-adres dat begint met 10." -ForegroundColor Red
+    Write-Log "Geen netwerkkaart gevonden met een IPv4-adres dat begint met 10."
+    Write-Warning "Netwerkinstellingen zijn niet gewijzigd." -ForegroundColor Red
+    Write-Log "Netwerkinstellingen zijn niet gewijzigd."
+    Write-Warning "Configureer de netwerkkaart handmatig indien nodig." -ForegroundColor Red
+    Write-Log "Configureer de netwerkkaart handmatig indien nodig."
 
 }
 #
 #
-echo "STAP 7 IP Adres instellingen aanpassen voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
-#
+$stappenteller++
 #
 #   ######################
-#   Stap 8 Netwerkkaart 1 van Publiek naar Privaat zetten voor netwerkprofiel 
+#   DEEL 3 Netwerk NIC 1 van Publiek naar Privaat zetten voor netwerkprofiel 
 #   ######################
 #
 #
-Write-Host "Netwerkkaart 1 van Publiek naar Privaat zetten"
+Write-Host "STAP $stappenteller Netwerkkaart 1 van Publiek naar Privaat zetten" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Netwerkkaart 1 van Publiek naar Privaat zetten gestart"
 #
 
 Try { 
@@ -346,45 +513,163 @@ Try {
     }
 }
 Catch {
-    Write-Host "Netwerkkaart 1 van Publiek naar Privaat zetten gaf een fout"
-    echo "Netwerkkaart 1 van Publiek naar Privaat zetten gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+    Write-Host "STAP $stappenteller Netwerkkaart 1 van Publiek naar Privaat zetten gaf een fout" -ForegroundColor Red
+    Write-Log "STAP $stappenteller Netwerkkaart 1 van Publiek naar Privaat zetten gaf een fout"
 } 
 #
 #
-echo "STAP 8 Netwerkkaart 1 van Publiek naar Privaat zetten voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+$stappenteller++
 #
 #
-#   ####################
-#   Stap 9 Windows Desktop Policies instellen 
-#   ####################
+#   ##############
+#   DEEL 3 Windows Server SSH
+#   ##############
 #
-#   Windows Desktop
 #
 $osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
-if ($osInfo.ProductType -eq 1) {
-
-    Write-Host "Nieuwsfeed uitzetten Windows Desktop"
-
-    New-Item -Path "HKLM:\Software\Policies\Microsoft\Dsh" -Force | Out-Null
-
-    Set-ItemProperty `
-        -Path "HKLM:\Software\Policies\Microsoft\Dsh" `
-        -Name "AllowNewsAndInterests" `
-        -Type DWord `
-        -Value 0
-
+if ($osInfo.ProductType -ne 1) {
+    #
+    Write-Host "STAP $stappenteller [Windows Server] SSH Server installeren en configureren..."  -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Windows Server] SSH Server installeren en configureren..."
+    #
+    #
+    mkdir "$env:USERPROFILE\.TutSOFT\OOBE\SSH" -Force | Out-Null
+    $OOBE_Config_SSH = "$env:USERPROFILE\.TutSOFT\OOBE\SSH\VM-OOBE-Config-SSH-Latest.ps1"
+    #
+    Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-VM-OOBE/Windows-Remote-SSH/VM-OOBE-Config-SSH-Latest.ps1 -OutFile $OOBE_Config_SSH
+    #
+    $timeout = 0
+    while (!(Test-Path $OOBE_Config_SSH) -and $timeout -lt 10) {
+        Start-Sleep -Seconds 1
+        $timeout++
+    }
+    # 
+    if ((Get-Item $OOBE_Config_SSH ).Length -gt 0) {
+        & $OOBE_Config_SSH 
+    }
+} 
+#
+#
+$stappenteller++
+#
+#
+#   ##############
+#   DEEL 3 Windows Server WinRM
+#   ##############
+#
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+if ($osInfo.ProductType -ne 1) {
+    #
+    Write-Host "STAP $stappenteller [Windows Server] WinRM Server installeren en configureren..."  -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Windows Server] WinRM Server installeren en configureren..."
+    #
+    mkdir "$env:USERPROFILE\.TutSOFT\OOBE\winrm" -Force | Out-Null
+    $OOBE_Config_WinRM = "$env:USERPROFILE\.TutSOFT\OOBE\winrm\VM-OOBE-Windows-WinRM-Config-Latest.ps1"
+    #
+    Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-VM-OOBE/Windows-WinRM-Config/VM-OOBE-Windows-WinRM-Config-Latest.ps1 -OutFile $OOBE_Config_WinRM
+    #
+    $timeout = 0
+    while (!(Test-Path $OOBE_Config_WinRM) -and $timeout -lt 10) {
+        Start-Sleep -Seconds 1
+        $timeout++
+    }
+    # 
+    if ((Get-Item $OOBE_Config_WinRM ).Length -gt 0) {
+        & $OOBE_Config_WinRM
+    }
+    #
+    #
 }
 #
 #
-echo "STAP 9 Windows Desktop Policies instellen voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+$stappenteller++
+#
+#
+#   ##############
+#   DEEL 3 Firewall SQL Server
+#   ##############
+#
+#
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+if ($osInfo.ProductType -ne 1) {
+    #
+    Write-Host "STAP $stappenteller Windows Firewall SQL Server poorten vrijgeven" -ForegroundColor Gray
+    #
+    $Hostname = $env:COMPUTERNAME
+    if ($Hostname -eq 'SXN-DB-01') {
+        New-NetFirewallRule -DisplayName "SQLServer default instance" -Direction Inbound -LocalPort 1433 -Protocol TCP -Action Allow
+        New-NetFirewallRule -DisplayName "SQLServer Browser service" -Direction Inbound -LocalPort 1434 -Protocol UDP -Action Allow
+    }
+    #
+    #
+}
+#
+#
+$stappenteller++
+#
+#
+#   ##############
+#   DEEL 3 Firewall WinRM HTTP
+#   ##############
+#
+#
+Try { 
+    Write-Host "STAP $stappenteller [Windows Firewall] WinRM HTTP configureren ..." -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Windows Firewall] WinRM HTTP configureren ..."
+    Set-NetFirewallRule -Name 'WINRM-HTTP-In-TCP' -RemoteAddress Any
+}
+Catch {
+    Write-Host "STAP $stappenteller [Windows Firewall] WinRM HTTP Configuratie is niet gelukt" -ForegroundColor Red
+    Write-Log "STAP $stappenteller [Windows Firewall] WinRM HTTP Configuratie is niet gelukt"
+}
+#
+#
+$stappenteller++
+#
+#
+#   ##############
+#   DEEL 3 Firewall WinRM HTTPS
+#   ##############
+#
+#
+Try {
+    Write-Host "STAP $stappenteller [Windows Firewall] WinRM HTTP configureren ..." -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Windows Firewall] WinRM HTTP configureren ..."
+    New-NetFirewallRule `
+    -Name "WinRM HTTPS" `
+    -DisplayName "WinRM HTTPS" `
+    -Direction Inbound `
+    -Protocol TCP `
+    -LocalPort 5986 `
+    -Action Allow `
+    -Profile Domain,Private `
+    -Service WinRM
+} 
+Catch {
+    Write-Host "STAP $stappenteller [Windows Firewall] WinRM HTTPS Configuratie is niet gelukt" -ForegroundColor Red
+    Write-Log "STAP $stappenteller [Windows Firewall] WinRM HTTPS Configuratie is niet gelukt"
+} 
+#
+#
+#   ###############################################################################
+#   DEEL 4 Applicaties installeren 
+#   ###############################################################################
+#
+#
+Write-Host "Deel 4 Applicaties installeren" -ForegroundColor White
+Write-Log "Deel 4 Applicaties installeren"
+#
+#
+$stappenteller++
 #
 #
 #   ####################
-#   Stap 10A WinGET Stap 1 van 2 
+#   DEEL 4 WinGET Installeren
 #   ####################
 #
 #
-Write-Host "[WinGET] Installeren ..."  -ForegroundColor Gray
+Write-Host "STAP $stappenteller A [WinGET] Installeren ..."  -ForegroundColor Gray
+Write-Log "STAP $stappenteller A [WinGET] Installeren gestart"
 #
 mkdir "$env:USERPROFILE\.TutSOFT\OOBE\winget" -Force | Out-Null
 $OOBE_WinGET_Install = "$env:USERPROFILE\.TutSOFT\OOBE\winget\VM-OOBE-winget-install-Latest.ps1"
@@ -401,36 +686,37 @@ if ((Get-Item $OOBE_WinGET_Install ).Length -gt 0) {
 }
 #
 #
-echo "STAP 10A WinGet Stap 1 van 2 voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
-#
-#
 #   ####################
-#   Stap 10B WinGET Stap 2 van 2 Licentie Activeren
+#   DEEL 4 WinGET Licentie Activeren
 #   ####################
 #
 #
-Write-Host "[WinGet] Licentie activeren ..." -ForegroundColor White
+Write-Host "STAP $stappenteller B [WinGet] Licentie activeren ..." -ForegroundColor Gray
+Write-Log "STAP $stappenteller B [WinGet] Licentie activeren gestart"
 #
 cmd.exe /c "echo Y | winget list"
 #
 #
-echo "STAP 10B WinGet Stap B van 2 voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+#
+$stappenteller++
 #
 #
 #   ####################
-#   STAP 11 Installaties Runtimes
+#   DEEL 4 Installaties Runtimes
 #   ####################
 #
 #
-echo "STAP 11 Installatie Runtimes met behulp van WinGet gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+Write-Host "STAP $stappenteller Installatie Runtimes met behulp van WinGet gestart" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Installatie Runtimes met behulp van WinGet gestart"
 #
 #
 #   ####################
-#   Stap 11A WinGET DotNET DesktopRuntime
+#   DEEL 4 WinGET DotNET DesktopRuntime
 #   ####################
 #
 #
-Write-Host "Stap 11A DotNet Runtimes installeren"
+Write-Host "STAP $stappenteller A DotNet Runtime installeren" -ForegroundColor Gray
+Write-Log "STAP $stappenteller A DotNet Runtime installeren"
 #
 winget install Microsoft.DotNet.DesktopRuntime.5 --accept-package-agreements --accept-source-agreements
 winget install Microsoft.DotNet.DesktopRuntime.6 --accept-package-agreements --accept-source-agreements
@@ -441,11 +727,12 @@ winget install Microsoft.DotNet.DesktopRuntime.10 --accept-package-agreements --
 #
 #
 #   ####################
-#   Stap 11B WinGET VCRedist
+#   DEEL 4 WinGET VCRedist
 #   ####################
 #
 #
-Write-Host "Stap 11B Visual C Runtime installeren"
+Write-Host "STAP $stappenteller B Visual C Runtime installeren" -ForegroundColor Gray
+Write-Log "STAP $stappenteller B Visual C Runtime installeren"
 #
 winget install Microsoft.VCRedist.2005.x64 --scope machine --accept-package-agreements --accept-source-agreements
 winget install Microsoft.VCRedist.2008.x64 --scope machine --accept-package-agreements --accept-source-agreements
@@ -456,18 +743,17 @@ winget install Microsoft.VCRedist.2015+.x86 --scope machine --accept-package-agr
 winget install Microsoft.VCRedist.2015+.x64 --scope machine --accept-package-agreements --accept-source-agreements
 #
 #
-echo "STAP 11 Installatie Runtimes met behulp van WinGet voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+#
+$stappenteller++
 #
 #
 #   ###########################################
-#   STAP 12 WinGET Verwijderen Applicaties 
+#   DEEL 4 WinGET Verwijderen Applicaties 
 #   ###########################################
 #
 #
-echo "STAP 12 Applicaties verwijderen Windows Desktop mbv WinGet gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
-#
-#
-Write-Host "STAP 12 Applicaties verwijderen Windows Desktop mbv Winget gestart" -ForegroundColor White
+Write-Host "STAP $stappenteller Applicaties verwijderen Windows Desktop mbv Winget gestart" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Applicaties verwijderen Windows Desktop mbv WinGet gestart"
 #
 #
 #   Windows Desktop
@@ -482,7 +768,7 @@ if ($osInfo.ProductType -eq 1) {
     #   ####################
     #
     #
-    Write-Host "[WinGet] MS OneDrive verwijderen" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller [WinGet] MS OneDrive verwijderen" -ForegroundColor Gray
     #
     winget uninstall Microsoft.OneDrive
     #
@@ -492,7 +778,7 @@ if ($osInfo.ProductType -eq 1) {
     #   ####################
     #
     #
-    Write-Host "[WinGet] MS Outlook verwijderen" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller [WinGet] MS Outlook verwijderen" -ForegroundColor Gray
     #
     winget uninstall 9NRX63209R7B
     #
@@ -502,7 +788,7 @@ if ($osInfo.ProductType -eq 1) {
     #   ####################
     #
     #
-    Write-Host "[WinGet] MS Teams verwijderen" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller [WinGet] MS Teams verwijderen" -ForegroundColor Gray
     #
     winget uninstall XP8BT8DW290MPQ
     winget uninstall Microsoft.Teams
@@ -511,18 +797,16 @@ if ($osInfo.ProductType -eq 1) {
 } 
 #
 #
-echo "STAP 12 Applicaties verwijderen Windows Desktop mbv WinGet voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+$stappenteller++
 #
 #
 #   ###########################################
-#   STAP 13 WinGET Installeren Applicaties Windows Desktop
+#   DEEL 4 WinGET Installeren Applicaties Windows Desktop
 #   ###########################################
 #
 #
-echo "STAP 13 Applicaties installeren mbv Winget op Windows Desktop gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
-#
-#
-Write-Host "STAP 13 Applicaties installeren mbv Winget op Windows Desktop gestart" -ForegroundColor White
+Write-Host "STAP $stappenteller Applicaties installeren mbv Winget op Windows Desktop gestart" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Applicaties installeren mbv Winget op Windows Desktop gestart"
 #
 #
 #   Windows Desktop
@@ -537,15 +821,17 @@ if ($osInfo.ProductType -eq 1) {
     #   ####################
     #
     #
-    Write-Host "[STAP 13A] M2Team.NanaZip" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller A M2Team.NanaZip" -ForegroundColor Gray
     #
     winget install M2Team.NanaZip
+    #
+    #
     #   ####################
     #   PatchMyPC
     #   ####################
     #
     #
-    Write-Host "[Stap 13B] PatchMyPC" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller B PatchMyPC" -ForegroundColor Gray
     #
     winget Install PatchMyPC.PatchMyPC
     #
@@ -555,7 +841,7 @@ if ($osInfo.ProductType -eq 1) {
     #   ####################
     #
     #
-    Write-Host "[Stap 13C] Microsoft.PowerToys" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller C Microsoft.PowerToys" -ForegroundColor Gray
     #
     winget install Microsoft.PowerToys
     #
@@ -565,7 +851,7 @@ if ($osInfo.ProductType -eq 1) {
     #   ####################
     #
     #
-    Write-Host "[Stap 13D] UniGetUI" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller D UniGetUI" -ForegroundColor Gray
     #
     winget Install Devolutions.UniGetUI
     #
@@ -575,31 +861,26 @@ if ($osInfo.ProductType -eq 1) {
     #   ####################
     #
     #
-    Write-Host "[Stap 13E] Microsoft Visual Studio Code" -ForegroundColor Gray
+    Write-Host "STAP $stappenteller E Microsoft Visual Studio Code" -ForegroundColor Gray
     #
     winget Install Microsoft.VisualStudioCode
 }
 #
 #
-echo "STAP 13 Applicaties installeren mbv Winget op Windows Desktop voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
-#
-#
 #   ###########################################
-#   STAP 14 WinGET Installeren Applicaties Windows Desktop en Windows Server
+#   DEEL 4 WinGET Installeren Applicaties Windows Desktop en Windows Server
 #   ###########################################
 #
 #
-echo "STAP 14 Applicaties installeren mbv Winget gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
-#
-#
-Write-Host "STAP 14 Applicaties installeren mbv Winget gestart" -ForegroundColor White
+Write-Host "STAP $stappenteller Applicaties installeren Windows Desktop en Windows Server gestart" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Applicaties installeren Windows Desktop en Windows Server gestart"
 #
 #
 #   ####################
 #   cURL
 #   ####################
 #
-Write-Host "[Stap 14A] CURL" -ForegroundColor Gray
+Write-Host "STAP $stappenteller F CURL" -ForegroundColor Gray
 #
 winget install cURL.cURL --scope machine --accept-package-agreements --accept-source-agreements
 #
@@ -608,7 +889,7 @@ winget install cURL.cURL --scope machine --accept-package-agreements --accept-so
 #   Microsoft.Edit
 #   ####################
 #
-Write-Host "[Stap 14B] Microsoft.Edit" -ForegroundColor Gray
+Write-Host "STAP $stappenteller G Microsoft.Edit" -ForegroundColor Gray
 #
 winget install Microsoft.Edit --scope machine --accept-package-agreements --accept-source-agreements
 #
@@ -617,7 +898,7 @@ winget install Microsoft.Edit --scope machine --accept-package-agreements --acce
 #   Mozilla Firefox
 #   ####################
 #
-Write-Host "[Stap 14C] Mozilla.Firefox.nl" -ForegroundColor Gray
+Write-Host "STAP $stappenteller H Mozilla.Firefox.nl" -ForegroundColor Gray
 #
 winget install Mozilla.Firefox.nl
 #
@@ -627,7 +908,7 @@ winget install Mozilla.Firefox.nl
 #   ####################
 #
 #
-Write-Host "[Stap 14D] GNU Nano 9" -ForegroundColor Gray
+Write-Host "STAP $stappenteller I GNU Nano versie 9" -ForegroundColor Gray
 #
 #   winget install GNU.Nano --scope machine --accept-package-agreements --accept-source-agreements
 winget install git.git --accept-package-agreements --accept-source-agreements
@@ -638,35 +919,9 @@ winget install git.git --accept-package-agreements --accept-source-agreements
 #   ####################
 #
 #
-Write-Host "[Stap 14E] NotePad++" -ForegroundColor Gray
+Write-Host "STAP $stappenteller J NotePad++" -ForegroundColor Gray
 #
 winget install Notepad++.Notepad++ --scope machine --accept-package-agreements --accept-source-agreements
-#
-#
-#   ####################
-#   Powershell 7 installeren 
-#   ####################
-#
-#
-#   Windows Desktop
-#
-$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
-if ($osInfo.ProductType -eq 1) {
-    Write-Host "[Stap14F] Powershell 7 Windows Desktop" -ForegroundColor Gray
-    #
-    winget install Microsoft.Powershell --accept-package-agreements --accept-source-agreements
-    #
-}
-#
-#   Windows Server
-#
-$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
-if ($osInfo.ProductType -ne 1) {
-    Write-Host "[Stap14F] Powershell 7 Windows Server" -ForegroundColor Gray
-    #
-    winget install Microsoft.Powershell --scope machine --accept-package-agreements --accept-source-agreements
-    #
-}
 #
 #
 #   ####################
@@ -674,7 +929,7 @@ if ($osInfo.ProductType -ne 1) {
 #   ####################
 #
 #
-Write-Host "[STap14G] Microsoft.Sysinternals.RAMMap" -ForegroundColor Gray
+Write-Host "STAP $stappenteller K Microsoft.Sysinternals.RAMMap" -ForegroundColor Gray
 #
 winget install Microsoft.Sysinternals.RAMMap --scope machine --accept-package-agreements --accept-source-agreements
 #
@@ -684,7 +939,7 @@ winget install Microsoft.Sysinternals.RAMMap --scope machine --accept-package-ag
 #   ####################
 #
 #
-Write-Host "[Stap14H] Microsoft Windows Terminal (Huidige Gebruiker)" -ForegroundColor Gray
+Write-Host "STAP $stappenteller L Microsoft Windows Terminal (Huidige Gebruiker)" -ForegroundColor Gray
 #
 #   Let OP
 #
@@ -692,180 +947,269 @@ Write-Host "[Stap14H] Microsoft Windows Terminal (Huidige Gebruiker)" -Foregroun
 #   Daarom alleen voor de gebruiker labadmin beschikbaar
 #
 #
-winget install Microsoft.WindowsTerminal --accept-package-agreements --accept-source-agreements
+winget install Microsoft.WindowsTerminal
 #
 #
-echo "STAP 14 Applicaties installeren mbv Winget voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+$stappenteller++
 #
 #
 #   ####################
-#   Stap 15 WinGET Update Applicaties
+#   DEEL 4 WinGET Update Applicaties
 #   ####################
 #
 #
 #
-Write-Host "[Stap 15] Winget update software" -ForegroundColor Gray
+Write-Host "STAP $stappenteller Winget update software" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Winget update software"
 #
 winget update --all
 #
 #
-echo "STAP 15 Winget update software" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+Write-Host "STAP $stappenteller Winget update software voltooid" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Winget update software voltooid"
+#
+#
+#   ###############################################################################
+#   DEEL 5 Powershell 
+#   ###############################################################################
+#
+#
+Write-Host "Deel 5 Powershell" -ForegroundColor White
+Write-Log "Deel 5 Powershell"
+#
+#
+$stappenteller++
+#
+#
+#   ####################
+#   DEEL 5 Powershell 7 installeren 
+#   ####################
+#
+#
+#   Windows Desktop
+#
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+if ($osInfo.ProductType -eq 1) {
+    Write-Host "STAP $stappenteller Powershell 7 installeren Windows Desktop" -ForegroundColor Gray
+    #
+    winget install Microsoft.Powershell --accept-package-agreements --accept-source-agreements
+    #
+}
+#
+#   Windows Server
+#
+$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
+if ($osInfo.ProductType -ne 1) {
+    Write-Host "STAP $stappenteller Powershell 7 installeren Windows Server" -ForegroundColor Gray
+    #
+    winget install Microsoft.Powershell --scope machine --accept-package-agreements --accept-source-agreements
+    #
+}
+#
+#
+$stappenteller++
 #
 #
 #   ###########################################
-#   Stap 16 Powershell klaarmaken voor gebruik
+#   DEEL 5 Powershell 5 en 7 klaarmaken voor gebruik
 #   ###########################################
 #
-echo "STAP 16 Powershell klaarmaken voor gebruik gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+Write-Host "STAP $stappenteller Powershell klaarmaken voor gebruik gestart" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Powershell klaarmaken voor gebruik gestart"
 #
 #
 #   ###################
-#   Stap 16A Powershell Basisinstellingen aanpassen 
+#   DEEL 5 Powershell NuGet provider en PowerShellGet bijwerken
 #   ###################
 #
-#
-
-#   Powershell Gallery vetrouwen 
-Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-
-#   Voorkeuren instellen voor gedrag van dit script Powershell 5
-$ConfirmPreference = 'None'
-$ErrorActionPreference = 'Stop'
-#   Voorkeuren instellen voor gedrag van dit script Powershell 7
-pwsh -c $ConfirmPreference = 'None'
-pwsh -c $ErrorActionPreference = 'Stop'
-
-#   TLS protocol versie 1.2 
-Try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-}
-Catch {
-    Write-Host "[Powershell 5] TLS Protocol versie 1.2 instellen zorgde voor een error"
-} 
-#
-#
-Try {
-    pwsh -c [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-}
-Catch {
-    Write-Host "[Powershell 7] TLS Protocol versie 1.2 instellen zorgde voor een error"
-} 
-#
-#
-#   ###################
-#   Stap 16B Powershell NuGet provider en PowerShellGet bijwerken
-#   ###################
-#
-#
-
 #
 #   https://oneuptime.com/blog/post/2026-02-16-how-to-troubleshoot-azure-powershell-module-installation-and-authentication-errors/view
 #
-
+#
 Try { 
-    Write-Host "[Powershell 5] NuGet provider en PowerShellGet bijwerken" -ForegroundColor White
-    Install-Module -Name PowerShellGet -Force -AllowClobber -AcceptLicense -Confirm:$false
-    Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false
+    Write-Host "STAP $stappenteller [Powershell 5] NuGet provider en PowerShellGet bijwerken" -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Powershell 5] NuGet provider en PowerShellGet bijwerken" 
+    #
+    #   BUILD 39 Update 1 Moet in deze volgorde anders krijg je foutmelding dat NuGet er niet is
+    #
+    Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force 
+    Install-Module -Name PowerShellGet -AllowClobber -Force
 }
 Catch {
-    Write-Host "[Powershell 5] NuGet Provider en Powershell Get bijwerken is niet gelukt"
+    Write-Host "STAP $stappenteller [Powershell 5] NuGet Provider en Powershell Get bijwerken is niet gelukt" -ForegroundColor Red
+    Write-Log "STAP $stappenteller [Powershell 5] NuGet Provider en Powershell Get bijwerken is niet gelukt"
 } 
 #
 #
-Try { 
-    Write-Host "[Powershell 7] NuGet provider en PowerShellGet bijwerken" -ForegroundColor White
-    pwsh -c Install-Module -Name PowerShellGet -Force -AllowClobber -AcceptLicense -Confirm:$false
-    pwsh -c Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false
+#   Try { 
+#       Write-Host "[Powershell 7] NuGet provider en PowerShellGet bijwerken" -ForegroundColor Gray
+#       pwsh -c Install-Module -Name PowerShellGet -Force -AllowClobber -AcceptLicense -Confirm:$false
+#       pwsh -c Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false
+#   }
+#   Catch {
+#      Write-Host "[Powershell 7] NuGet Provider en Powershell Get bijwerken is niet gelukt" -ForegroundColor Red
+#   } 
+#
+#
+$stappenteller++
+#
+#
+#   ###################
+#   DEEL 5 Powershell 5 en 7 Powershell Gallery vertrouwen
+#   ###################
+#
+#
+#   Powershell 5 Powershell Gallery vetrouwen 
+Write-Host "STAP $stappenteller Powershell 5 Powershell Gallery vertrouwen" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Powershell 5 Powershell Gallery vertrouwen"
+#
+#   LET OP
+#   Onderstaand commando gebruikt NuGet daarom MOET installatie NuGet eerst worden gedaan
+#
+Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+#
+#   Powershell 7 Powershell Gallery vertrouwen
+#   Write-Host "STAP $stappenteller Powershell 7 Powershell Gallery vertrouwen" -ForegroundColor Gray
+#   Write-Log "STAP $stappenteller Powershell 7 Powershell Gallery vertrouwen"
+#   pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+#
+#
+$stappenteller++
+#
+#
+#   ###################
+#   DEEL 5 Powershell 5 en 7 TLS versie 1.2  
+#   ###################
+#
+#
+#   TLS protocol versie 1.2 
+Try {
+    Write-Host "STAP $stappenteller [Powershell 5] TLS Protocol versie 1.2 instellen" -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Powershell 5] TLS Protocol versie 1.2 instellen"
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 }
 Catch {
-    Write-Host "[Powershell 7] NuGet Provider en Powershell Get bijwerken is niet gelukt"
+    Write-Host "STAP $stappenteller [Powershell 5] TLS Protocol versie 1.2 instellen zorgde voor een error" -ForegroundColor Red
+    Write-Log "STAP $stappenteller [Powershell 5] TLS Protocol versie 1.2 instellen zorgde voor een error"
 } 
+#
+#   Try {
+#       pwsh -c [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+#   }
+#   Catch {
+#       Write-Host "[Powershell 7] TLS Protocol versie 1.2 instellen zorgde voor een error" -ForegroundColor Red
+#   } 
+#
+#
+$stappenteller++
 #
 #
 #   ###################
-#   Stap 16C Powershell Windows Updates installeren
+#   DEEL 5 Powershell Windows Updates modules installeren
 #   ###################
 #
 #
 Try { 
+    Write-Host "STAP $stappenteller [Powershell 5] Windows Update modules installeren" -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Powershell 5] Windows Update modules installeren"
     Install-Module -Name PSWindowsUpdate -Force
     Import-Module PSWindowsUpdate
 } 
 Catch {
-    Write-Host "[Powershell 5] Powershell Module Windows Update installatie is niet gelukt"
+    Write-Host "STAP $stappenteller [Powershell 5] Windows Update modules installeren is niet gelukt" -ForegroundColor Red
+    Write-Log "STAP $stappenteller [Powershell 5] Windows Update modules installeren is niet gelukt"
 } 
 #
 #
-Try { 
-    pwsh -c Install-Module -Name PSWindowsUpdate -Force
-    pwsh -c Import-Module PSWindowsUpdate
-} 
-Catch {
-    Write-Host "[Powershell 7] Powershell Module Windows Update installatie is niet gelukt"
-} 
-
+#   Try { 
+#       pwsh -c Install-Module -Name PSWindowsUpdate -Force
+#       pwsh -c Import-Module PSWindowsUpdate
+#   } 
+#   Catch {
+#       Write-Host "[Powershell 7] Powershell Module Windows Update installatie is niet gelukt"
+#   } 
+#
+#
+$stappenteller++
 #
 #
 #   ###################
-#   Stap 16D Powershell Remote Config 
+#   DEEL 5 Powershell Remote Config 
 #   ###################
 #
 #
 Try { 
-    Write-Host "[Powershell 5] Remote configureren ..." -ForegroundColor White
+    Write-Host "STAP $stappenteller [Powershell 5] Remote configureren ..." -ForegroundColor Gray
     Enable-PSRemoting -Force
 } 
 Catch {
-    Write-Host "Powershell 5 Remote Config is niet gelukt"
-} 
-
-
-Try { 
-    Write-Host "[Powershell 7] Remote configureren ..." -ForegroundColor White
-    pwsh -c Enable-PSRemoting -Force
-} 
-Catch {
-    Write-Host "Powershell 7 Remote Config is niet gelukt"
+    Write-Host "STAP $stappenteller [Powershell 5] Remote configureren is niet gelukt" -ForegroundColor Red
+    Write-Log "STAP $stappenteller [Powershell 5] Remote configureren is niet gelukt"
 } 
 #
+#
+#   Try { 
+#       Write-Host "[Powershell 7] Remote configureren ..." -ForegroundColor White
+#       pwsh -c Enable-PSRemoting -Force
+#   } 
+#   Catch {
+#       Write-Host "Powershell 7 Remote Config is niet gelukt"
+#   } 
+#
+#
+$stappenteller++
+#
+#
 #   ###################
-#   Stap 16E Powershell 5 en 7 Active Directory
+#   DEEL 5 Powershell 5 en 7 Active Directory
 #   ###################
 #
 #   https://www.varonis.com/blog/powershell-active-directory-module
-
-
-Write-Host "[Powershell] Active Directory modules activeren (duurt soms erg lang) ..." -ForegroundColor White
-
-
+#
+#   ################
 #   Windows Desktop
-
+#   ################
+#
 #   https://learn.microsoft.com/en-us/windows-server/administration/install-remote-server-administration-tools?tabs=windows-powershell%2Cpowershell&pivots=windows-client-11
-
+#
 $osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
 if ($osInfo.ProductType -eq 1) {
     #
+    Write-Host "STAP $stappenteller [Powershell 5] Windows Desktop Active Directory modules activeren (duurt soms erg lang) ..." -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Powershell 5] Windows Desktop Active Directory modules activeren (duurt soms erg lang) ..."
+    #
     Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
     #
-    pwsh -c Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
+    #   Write-Host "STAP $stappenteller [Powershell 7] Active Directory modules activeren (duurt soms erg lang) ..." -ForegroundColor White
+    #   Write-Log "STAP $stappenteller [Powershell 7] Active Directory modules activeren (duurt soms erg lang) ..."
+    #
+    #   pwsh -c Add-WindowsCapability -Online -Name Rsat.ActiveDirectory.DS-LDS.Tools~~~~0.0.1.0
     #
 }
-
-
+#
+#   ################
 #   Windows Server
-
+#   ################
+#
 #   https://learn.microsoft.com/en-us/windows-server/administration/install-remote-server-administration-tools?tabs=windows-powershell%2Cpowershell&pivots=windows-server-2022
-
+#
 $osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
 if ($osInfo.ProductType -ne 1) {
+    #
+    Write-Host "STAP $stappenteller [Powershell 5] Windows Server Active Directory modules activeren (duurt soms erg lang) ..." -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Powershell 5] Windows Server Active Directory modules activeren (duurt soms erg lang) ..."
+    #
     Install-WindowsFeature -Name "RSAT-AD-PowerShell" -IncludeAllSubFeature
+    #
 }
-
+#
+#
+$stappenteller++
+#
 #
 #
 #   ###################
-#   Stap 16F Powershell Azure
+#   DEEL 5 Powershell Azure
 #   Wordt alleen uitgevoerd indien IP versie 4 adres voldoet aan voorwaarden 
 #   ###################
 #
@@ -890,222 +1234,145 @@ $MatchingIP = $IPv4Addresses | Where-Object {
 
 if ($MatchingIP) {
     #
-    Write-Host "[Powershell 5] Installeren Azure modules (duurt soms erg lang) ..."
+    Write-Host "STAP $stappenteller [Powershell 5] Installeren Azure modules (duurt soms erg lang) ..." -ForegroundColor Gray
+    Write-Log "STAP $stappenteller [Powershell 5] Installeren Azure modules (duurt soms erg lang) ..."
     Set-PSRepository -Name PSGallery -InstallationPolicy Trusted 
     Install-Module -Name Az -Repository PSGallery -Force
     #
-    Write-Host "[Powershell 7] Installeren Azure modules (duurt soms erg lang) ..."
-    pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted 
-    pwsh -c Install-Module -Name Az -Repository PSGallery -Force
+    #   Write-Host "STAP $stappenteller [Powershell 7] Installeren Azure modules (duurt soms erg lang) ..."
+    #   Write-Log "STAP $stappenteller [Powershell 7] Installeren Azure modules (duurt soms erg lang) ..."
+    #   pwsh -c Set-PSRepository -Name PSGallery -InstallationPolicy Trusted 
+    #   pwsh -c Install-Module -Name Az -Repository PSGallery -Force
 } 
 #
 #
+$stappenteller++
+#
+#
 #   ###################
-#   Stap 16G Powershell Help
+#   DEEL 5 Powershell Help
 #   ###################
 #
 #
-
-Write-Host "[Powershell] Help bijwerken ..."
-
+Write-Host "STAP $stappenteller [Powershell 5] Help bijwerken ..." -ForegroundColor Gray
+Write-Log "STAP $stappenteller [Powershell 5] Help bijwerken ..."
 Update-Help -force -ea 0
-
-pwsh -c Update-Help -force -ea 0
-
-
 #
 #
-cmd /c "echo Deel 4 Powershell Configuratie is gereed >> c:\Scripts\VM-OOBE-LOG.txt
+#   Write-Host "STAP $stappenteller [Powershell 5] Help bijwerken ..."
+#   Write-Log "STAP $stappenteller [Powershell 5] Help bijwerken ..."
+#   pwsh -c Update-Help -force -ea 0
 #
 #
 #   ###########################################
-#   Stap 17 Powershell Scripts Downloaden 
+#   DEEL 6 TutSOFT Scripts Downloaden 
 #   ###########################################
 #
 #
+Write-Host "Deel 6 Script Downloaden" -ForegroundColor White
+Write-Log "Deel 6 Script Downloaden"
+#
+#
+$stappenteller++
+#
+#
 #   #################
-#   Stap 17A AD DS DOMAIN JOINER Downloaden
+#   AD DS DOMAIN JOINER Downloaden
 #   #################
 #
 #
+Write-Host "STAP $stappenteller A AD DS Domain Joiner downloaden" -ForegroundColor Gray
+Write-Log "STAP $stappenteller A AD DS Domain Joiner downloaden"
 mkdir "C:\Scripts" -Force | Out-Null
-Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WC11-WS22-SXN-AD-Join.ps1 -OutFile "C:\Scripts\WC11-WS22-SXN-AD-Join.ps1"
+Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-WC11-AD-Join/WC11-WS22-SXN-AD-Join.ps1 -OutFile "C:\Scripts\WC11-WS22-SXN-AD-Join.ps1"
 #
+#
+$stappenteller++
 #
 #
 #   #################
-#   Stap 17B VM-OOBE-WinGet-User Downloaden
+#   VM-OOBE-WinGet-User Downloaden
 #   ##################
 #
 #
+Write-Host "STAP $stappenteller B VM OOBE WinGet User downloaden" -ForegroundColor Gray
+Write-Log "STAP $stappenteller B VM OOBE WinGet User downloaden"
 mkdir "C:\Scripts" -Force | Out-Null
+#
 Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/CMD-Windows-WinGET-Install-Apps/VM-OOBE-WinGet-User.ps1 -OutFile "C:\Scripts\VM-OOBE-WinGet-User.ps1"
 #
 #
+$stappenteller++
+#
+#
 #   ##################
-#   Stap 17C TutSOFT SF ADDS
+#   AD DS DC Configuratie
 #   #################
 #
 #
+Write-Host "STAP $stappenteller C AD DS DC Configuratie scripts downloaden" -ForegroundColor Gray
+Write-Log "STAP $stappenteller C AD DS DC Configuratie scripts downloaden"
 mkdir "C:\Scripts" -Force | Out-Null
-Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-SXN-AD-DC-Install.ps1 -OutFile "C:\Scripts\WS22-SXN-AD-DC-Install.ps1" 
-Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-SXN-AD-DC-Promote.ps1 -OutFile "C:\Scripts\WS22-SXN-AD-DC-Promote.ps1" 
-#   Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-SXN-AD-DC-Import-Users.ps1 -OutFile "C:\Scripts\WS22-SXN-AD-DC-Import-Users.ps1" 
-Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-SXN-AD-DC-Import-Users-OU.ps1 -OutFile "C:\Scripts\WS22-SXN-AD-DC-Import-Users-OU.ps1" 
-Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/ad_gebruikers.csv -OutFile "C:\Scripts\ad_gebruikers.csv" 
 #
+Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-AD-Installer/WS22-SXN-AD-DC-01-Install.ps1 -OutFile "C:\Scripts\WS22-SXN-AD-DC-01-Install.ps1" 
+Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-AD-Promote/WS22-SXN-AD-DC-01-Promote.ps1 -OutFile "C:\Scripts\WS22-SXN-AD-DC-01-Promote.ps1" 
 #
-cmd /c "echo Deel 5 Scripts downloaden is gereed >> c:\Scripts\VM-OOBE-LOG.txt
-#
-#
-#   ###########################################
-#   Stap 18 Windows Server SSH en WINRM 
-#   ###########################################
-#
-#
-$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
-if ($osInfo.ProductType -ne 1) {
-    #
-    #
-    #   ###########################################
-    #   SSH Server
-    #   ###########################################
-    #
-    #
-    Write-Host "SSH Server installeren en configureren..."  -ForegroundColor White
-    #
-    mkdir "$env:USERPROFILE\.TutSOFT\OOBE\SSH" -Force | Out-Null
-    $OOBE_Config_SSH = "$env:USERPROFILE\.TutSOFT\OOBE\SSH\VM-OOBE-Config-SSH-Latest.ps1"
-    #
-    Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-VM-OOBE/Windows-Remote-SSH/VM-OOBE-Config-SSH-Latest.ps1 -OutFile $OOBE_Config_SSH
-    #
-    $timeout = 0
-    while (!(Test-Path $OOBE_Config_SSH) -and $timeout -lt 10) {
-        Start-Sleep -Seconds 1
-        $timeout++
-    }
-    # 
-    if ((Get-Item $OOBE_Config_SSH ).Length -gt 0) {
-        & $OOBE_Config_SSH 
-    }
-    #
-    #
-    #   ###########################################
-    #   WinRM Service
-    #   ###########################################
-    #
-    #
-    Write-Host "Windows WinRM service activeren en configureren..." -ForegroundColor White
-    #
-    mkdir "$env:USERPROFILE\.TutSOFT\OOBE\winrm" -Force | Out-Null
-    $OOBE_Config_WinRM = "$env:USERPROFILE\.TutSOFT\OOBE\winrm\VM-OOBE-Windows-WinRM-Config-Latest.ps1"
-    #
-    Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-VM-OOBE/Windows-WinRM-Config/VM-OOBE-Windows-WinRM-Config-Latest.ps1 -OutFile $OOBE_Config_WinRM
-    #
-    $timeout = 0
-    while (!(Test-Path $OOBE_Config_WinRM) -and $timeout -lt 10) {
-        Start-Sleep -Seconds 1
-        $timeout++
-    }
-    # 
-    if ((Get-Item $OOBE_Config_WinRM ).Length -gt 0) {
-        & $OOBE_Config_WinRM
-    }
-    #
-    #
-    cmd /c "echo Deel 6 Windows Server SSH en WinRM is gereed >> c:\Scripts\VM-OOBE-LOG.txt
-} 
+Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/WS22-AD-Import-met-create-OU/WS22-SXN-AD-DC-Import-Users-OU-Latest.ps1 -OutFile "C:\Scripts\WS22-SXN-AD-DC-Import-Users-OU-Latest.ps1" 
+Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/CSV-Bestanden/WS22-SXN-DC-01-AD-Users-Latest.csv -OutFile "C:\Scripts\WS22-SXN-DC-01-AD-Users-Latest.csv" 
 #
 #
 #   ###########################################
-#   ###########################################
-#   DEEL 7 Windows Server Firewall Poorten
-#   ###########################################
+#   DEEL 7 Windows Updaten 
 #   ###########################################
 #
 #
-$osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
-if ($osInfo.ProductType -ne 1) {
-    #
-    #
-    #   ###########################################
-    #   SQL Server
-    #   ###########################################
-    #
-    #
-    $Hostname = $env:COMPUTERNAME
-    if ($Hostname -eq 'SXN-DB-01') {
-        New-NetFirewallRule -DisplayName "SQLServer default instance" -Direction Inbound -LocalPort 1433 -Protocol TCP -Action Allow
-        New-NetFirewallRule -DisplayName "SQLServer Browser service" -Direction Inbound -LocalPort 1434 -Protocol UDP -Action Allow
-    }
-    #
-    #
-}
-
+Write-Host "Windows Updaten" -ForegroundColor White
+Write-Log "Windows Updaten"
 #
 #
-#   ###################
-#   Windows Firewall WinRM Config 
-#   ###################
+$stappenteller++
 #
 #
-Try { 
-    Write-Host "[Windows Firewall] WinRM HTTP configureren ..." -ForegroundColor White
-    Set-NetFirewallRule -Name 'WINRM-HTTP-In-TCP' -RemoteAddress Any
-}
-Catch {
-    Write-Host "[Windows Firewall] WinRM HTTP Configuratie is niet gelukt"
-} 
-#
-#
-Try {
-    Write-Host "[Windows Firewall] WinRM HTTP configureren ..." -ForegroundColor White
-    New-NetFirewallRule `
-    -Name "WinRM HTTPS" `
-    -DisplayName "WinRM HTTPS" `
-    -Direction Inbound `
-    -Protocol TCP `
-    -LocalPort 5986 `
-    -Action Allow `
-    -Profile Domain,Private `
-    -Service WinRM
-} 
-Catch {
-    Write-Host "[Windows Firewall] WinRM HTTPS Configuratie is niet gelukt"
-} 
-#
-
+Write-Host "STAP $stappenteller Windows Updates installeren" -ForegroundColor Gray
+Write-Log "STAP $stappenteller Windows Updates installeren"
+Get-WindowsUpdate -Install -AcceptAll -IgnoreReboot | Tee-Object -FilePath "C:\Scripts\WindowsUpdate.log" -Append
 #
 #
 #   ###########################################
-#   Installeren Windows Updates
+#   DEEL 8 VOOR TOEKOMSTIG GEBRUIK
 #   ###########################################
 #
 #
-#   x
-#   x
-#   x
-#
-#
-
-Get-WindowsUpdate -Install -AcceptAll -IgnoreReboot
-
-#
-#
 #   ###########################################
-#   Herstarten Virtuele machine
+#   DEEL 9 VOOR TOEKOMSTIG GEBRUIK
 #   ###########################################
 #
 #
-#   x
-#   x
-#   x
+#   ###########################################
+#   DEEL 10 VOOR TOEKOMSTIG GEBRUIK
+#   ###########################################
 #
 #
-
+#   ###########################################
+#   DEEL 99 Herstarten Virtuele machine
+#   ###########################################
+#
+#
+Write-Host "Deel 99 Herstarten Virtuele Machine"
+Write-Log "Deel 99 Herstarten Virtuele Machine"
+#
+#
+$stappenteller++
+#
+#
+Write-Host "99 All phases and steps have been completed. All that remains is a reboot ..." -ForegroundColor Blue
+Write-Log "99 All phases and steps have been completed. All that remains is a reboot ..."
+Write-Host "Found a bug ? Let me know by emailing me at j.a.tutert@saxion.nl" -ForegroundColor Blue
+Write-Log "Found a bug ? Let me know by emailing me at j.a.tutert@saxion.nl"
+#
+#
 Start-Sleep -Seconds 5
 Restart-Computer -Force
-
 #
 #
 #   ###########################################

@@ -25,20 +25,9 @@
 #
 $OOBECVersion    = "1"
 $OOBECBuild      = "037"
-$OOBECUpdate     =  "4"
+$OOBECUpdate     =  "3"
 $OOBECChannel    = "Canary"
 $OOBECBuildDate  = "26 juli 2026"
-#
-#
-function Write-Log {
-    param(
-        [string]$Message,
-        [string]$LogFile = "C:\Scripts\VM-OOBE-LOG.txt"
-    )
-
-    $TimeStamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    Add-Content -Path $LogFile -Value "$TimeStamp - $Message"
-}
 #
 #
 #   LET OP
@@ -49,12 +38,14 @@ Clear-Host
 #
 #
 Write-Host "Out of Box Experience (OOBE) configurator" -ForegroundColor Green
-Write-Log "Out of Box Experience (OOBE) configurator"
 Write-Host "Version $OOBECVersion Build $OOBECBuild Update $OOBECUpdate" -ForegroundColor Green
-Write-Log "Version $OOBECVersion Build $OOBECBuild Update $OOBECUpdate"
 Write-Host "Created by TutSOFT for personal and/or educational use" -ForegroundColor Green
-Write-Log "Created by TutSOFT for personal and/or educational use"
 #
+#
+cmd /c "echo ======== Start OOBE Configurator by TutSOFT ========" >> c:\Scripts\VM-OOBE-LOG.txt
+cmd /c "date/t" >> c:\Scripts\VM-OOBE-LOG.txt
+cmd /c "time/t" >> c:\Scripts\VM-OOBE-LOG.txt
+cmd /c "echo ====================================================" >> c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   #######################################################################
@@ -71,14 +62,12 @@ $osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
 #
 if ($osInfo.ProductType -ne 1) {
     Write-Host "This virtual machine runs Windows Server" -ForegroundColor Green
-    Write-Log "This virtual machine runs Windows Server"
 }
 else {
     Write-Host "This virtual machine runs Windows Desktop" -ForegroundColor Green
-    Write-Log "This virtual machine runs Windows Desktop"
 }
 #
-Write-Log "STAP 1 Bepalen Windows Desktop of Windows Server voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 1 Bepalen Windows Desktop of Windows Server voltooid"
 #
 #
 #   ###########################################
@@ -93,11 +82,10 @@ Try {
 }
 Catch {
     Write-Host "Directories konden niet worden gemaakt!"
-    Write-Log "Directories konden niet worden gemaakt!"
 }
 #
 #
-Write-Log "STAP 2 Hulpdiretories maken voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 2 Hulpdiretories maken voltooid"
 #
 #
 #   ###########################################
@@ -108,7 +96,7 @@ Write-Log "STAP 2 Hulpdiretories maken voltooid"
 Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-VM-OOBE/SXN-LAB-VM-OOBE/PS-Windows-VM-OOBE-Latest.ps1 -OutFile C:\Scripts\PS-Windows-VM-OOBE-Latest.ps1
 #
 #
-Write-Log "STAP 3 Downloaden Script naar directory Scripts voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 3 Downloaden Script naar directory Scripts voltooid"
 #
 #
 #   ###########################################
@@ -127,17 +115,17 @@ if (-not (Test-Path -Path $registryPath)) {
     }
     Catch {
         Write-Host "Installatie VMware Tools gaf een fout"
-        Write-Log "Installatie VMware Tools gaf een fout"
+        echo "Installatie VMware Tools gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
     } 
     #
 }
 else {
-        Write-Host "[VMware Tools] Installatie is niet noodzakelijk ..." -ForegroundColor Gray
-        Write-Log "[VMWare Tools] Installatie is niet noodzakelijk"
+        Write-Host "[VMware Tools] Installatie niet noodzakelijk ..." -ForegroundColor Gray
+        echo "Installatie VMware Tools is niet noodzakelijk" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
 }
 #
 #
-Write-Log "STAP 4 VMware Tools installeren voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 4 VMware Tools installeren voltooid"
 #
 #
 #   ######################
@@ -150,7 +138,6 @@ if ($osInfo.ProductType -ne 1) {
     #
     #
     Write-Host "Stap 5A Gebruiker Administrator op Windows Server vrijgeven"   -ForegroundColor Gray
-    Write-Log "Stap 5A Gebruiker Administrator op Windows Server vrijgeven"
     #
     Try {
         Enable-LocalUser -Name "Administrator"
@@ -159,11 +146,10 @@ if ($osInfo.ProductType -ne 1) {
     }
     Catch {
         Write-Host "Gebruiker Administrator vrijgeven gaf een fout"
-        Write-Log "Gebruiker Administrator vrijgeven gaf een fout"
+        echo "Gebruiker Administrator vrijgeven gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
     } 
     #
     Write-Host "Stap 5B Automatische inlog aanpassen van labadmin naar administrator"   -ForegroundColor Gray
-    Write-Log "Stap 5B Automatische inlog aanpassen van labadmin naar administrator"
     #
     Try {
         $RegPath = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"
@@ -174,13 +160,13 @@ if ($osInfo.ProductType -ne 1) {
     }
     Catch {
         Write-Host "Automatische inlog aanpassen van labadmin naar administrator gaf een fout"
-        Write-Log "Automatische inlog aanpassen van labadmin naar administrator gaf een fout"
+        echo "Automatische inlog aanpassen van labadmin naar administrator gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
     } 
     #
 }
 #
 #
-Write-Log "STAP 5 Gebruiker Administrator vrijgeven en instellen als default gebruikers is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 5 Gebruiker Administrator vrijgeven en instellen als default gebruikers is voltooid"
 #
 #
 #   ######################
@@ -189,7 +175,6 @@ Write-Log "STAP 5 Gebruiker Administrator vrijgeven en instellen als default geb
 #
 #
 Write-Host "Stap 6 Windows Services stoppen en ook uitschakelen om geheugen te besparen ..." -ForegroundColor Gray
-Write-Log "Stap 6 Windows Services stoppen en ook uitschakelen om geheugen te besparen ..."
 #
 mkdir "$env:USERPROFILE\.TutSOFT\OOBE\winservices" -Force | Out-Null
 $OOBE_Config_Services = "$env:USERPROFILE\.TutSOFT\OOBE\winservices\VM-OOBE-Config-Services-Latest.ps1"
@@ -223,7 +208,7 @@ if ($osInfo.ProductType -eq 1) {
 }
 #
 #
-Write-Log "STAP 6 Windows Services uitschakelen is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 6 Windows Services uitschakelen is voltooid"
 #
 #
 #   ######################
@@ -232,7 +217,6 @@ Write-Log "STAP 6 Windows Services uitschakelen is voltooid"
 #
 #
 Write-Host "Stap 7 IP-Adres en DNS-instellingen aanpassen"
-Write-Log "STAP 7 IP-Adres en DNS-instellingen aanpassen gestart"
 #
 #
 
@@ -250,7 +234,6 @@ if ($AdapterConfig) {
     Write-Host "Gevonden netwerkkaart:"
     Write-Host "InterfaceIndex : $InterfaceIndex"
     Write-Host "Huidig IP      : $CurrentIP"
-    Write-Log "Huidig IP      : $CurrentIP"
 
     # Bepaal netwerkdeel (eerste drie octetten)
     $Octets = $CurrentIP.Split('.')
@@ -343,16 +326,13 @@ if ($AdapterConfig) {
 else {
 
     Write-Warning "Geen netwerkkaart gevonden met een IPv4-adres dat begint met 10."
-    Write-Log "Geen netwerkkaart gevonden met een IPv4-adres dat begint met 10."
     Write-Warning "Netwerkinstellingen zijn niet gewijzigd."
-    Write-Log "Netwerkinstellingen zijn niet gewijzigd."
     Write-Warning "Configureer de netwerkkaart handmatig indien nodig."
-    Write-Log "Configureer de netwerkkaart handmatig indien nodig."
 
 }
 #
 #
-Write-Log "STAP 7 IP adres instellingen aanpassen is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 7 IP adres instellingen aanpassen is voltooid"
 #
 #
 #   ######################
@@ -361,7 +341,6 @@ Write-Log "STAP 7 IP adres instellingen aanpassen is voltooid"
 #
 #
 Write-Host "Netwerkkaart 1 van Publiek naar Privaat zetten"
-Write-Log "Netwerkkaart 1 van Publiek naar Privaat zetten gestart"
 #
 
 Try { 
@@ -375,11 +354,11 @@ Try {
 }
 Catch {
     Write-Host "Netwerkkaart 1 van Publiek naar Privaat zetten gaf een fout"
-    Write-Log "Netwerkkaart 1 van Publiek naar Privaat zetten gaf een fout"
+    echo "Netwerkkaart 1 van Publiek naar Privaat zetten gaf een fout" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 } 
 #
 #
-Write-Log "STAP 8 NIC 1 van Public naar Private zetten is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 8 NIC 1 van Public naar Private zetten is voltooid"
 #
 #
 #   ####################
@@ -392,7 +371,6 @@ $osInfo = Get-CimInstance -ClassName Win32_OperatingSystem
 if ($osInfo.ProductType -eq 1) {
 
     Write-Host "Nieuwsfeed uitzetten Windows Desktop"
-    Write-Log "Nieuwsfeed uitzetten Windows Desktop gestart"
 
     New-Item -Path "HKLM:\Software\Policies\Microsoft\Dsh" -Force | Out-Null
 
@@ -405,7 +383,7 @@ if ($osInfo.ProductType -eq 1) {
 }
 #
 #
-Write-Log "STAP 9 Windows Desktop Policies instellen is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 9 Windows Desktop Policies instellen is voltooid"
 #
 #
 #   ####################
@@ -414,7 +392,6 @@ Write-Log "STAP 9 Windows Desktop Policies instellen is voltooid"
 #
 #
 Write-Host "[WinGET] Installeren ..."  -ForegroundColor Gray
-Write-Log "[WinGET] Installeren gestart"
 #
 mkdir "$env:USERPROFILE\.TutSOFT\OOBE\winget" -Force | Out-Null
 $OOBE_WinGET_Install = "$env:USERPROFILE\.TutSOFT\OOBE\winget\VM-OOBE-winget-install-Latest.ps1"
@@ -431,7 +408,7 @@ if ((Get-Item $OOBE_WinGET_Install ).Length -gt 0) {
 }
 #
 #
-Write-Log "STAP 10A WinGet Stap 1 van 2 voltooid"
+echo "STAP 10A WinGet Stap 1 van 2 voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ####################
@@ -440,12 +417,11 @@ Write-Log "STAP 10A WinGet Stap 1 van 2 voltooid"
 #
 #
 Write-Host "[WinGet] Licentie activeren ..." -ForegroundColor White
-Write-Log "[WinGet] Licentie activeren gestart"
 #
 cmd.exe /c "echo Y | winget list"
 #
 #
-Write-Log "STAP 10B WinGet Stap B van 2 voltooid"
+echo "STAP 10B WinGet Stap B van 2 voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ####################
@@ -453,8 +429,7 @@ Write-Log "STAP 10B WinGet Stap B van 2 voltooid"
 #   ####################
 #
 #
-Write-Host "STAP 11 Installatie Runtimes met behulp van WinGet gestart" -ForegroundColor White
-Write-Log "STAP 11 Installatie Runtimes met behulp van WinGet gestart"
+echo "STAP 11 Installatie Runtimes met behulp van WinGet gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ####################
@@ -462,8 +437,7 @@ Write-Log "STAP 11 Installatie Runtimes met behulp van WinGet gestart"
 #   ####################
 #
 #
-Write-Host "Stap 11A DotNet Runtime installeren" -ForegroundColor White
-Write-Log "Stap 11A DotNet Runtime installeren"
+Write-Host "Stap 11A DotNet Runtime installeren"
 #
 winget install Microsoft.DotNet.DesktopRuntime.8.x86 --scope machine --accept-package-agreements --accept-source-agreements
 winget install Microsoft.DotNet.DesktopRuntime.8.x64 --scope machine --accept-package-agreements --accept-source-agreements
@@ -474,8 +448,7 @@ winget install Microsoft.DotNet.DesktopRuntime.8.x64 --scope machine --accept-pa
 #   ####################
 #
 #
-Write-Host "Stap 11B Visual C Runtime installeren" -ForegroundColor White
-Write-Log "Stap 11B Visual C Runtime installeren"
+Write-Host "Stap 11B Visual C Runtime installeren"
 #
 winget install Microsoft.VCRedist.2005.x64 --scope machine --accept-package-agreements --accept-source-agreements
 winget install Microsoft.VCRedist.2008.x64 --scope machine --accept-package-agreements --accept-source-agreements
@@ -486,7 +459,7 @@ winget install Microsoft.VCRedist.2015+.x86 --scope machine --accept-package-agr
 winget install Microsoft.VCRedist.2015+.x64 --scope machine --accept-package-agreements --accept-source-agreements
 #
 #
-Write-Log "STAP 11 Installatie Runtimes met behulp van WinGet voltooid"
+echo "STAP 11 Installatie Runtimes met behulp van WinGet voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ###########################################
@@ -494,8 +467,10 @@ Write-Log "STAP 11 Installatie Runtimes met behulp van WinGet voltooid"
 #   ###########################################
 #
 #
+echo "STAP 12 Applicaties verwijderen Windows Desktop mbv WinGet gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+#
+#
 Write-Host "STAP 12 Applicaties verwijderen Windows Desktop mbv Winget gestart" -ForegroundColor White
-Write-Log "STAP 12 Applicaties verwijderen Windows Desktop mbv WinGet gestart"
 #
 #
 #   Windows Desktop
@@ -539,7 +514,7 @@ if ($osInfo.ProductType -eq 1) {
 } 
 #
 #
-Write-Log "STAP 12 Applicaties verwijderen Windows Desktop mbv WinGet voltooid"
+echo "STAP 12 Applicaties verwijderen Windows Desktop mbv WinGet voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ###########################################
@@ -547,8 +522,10 @@ Write-Log "STAP 12 Applicaties verwijderen Windows Desktop mbv WinGet voltooid"
 #   ###########################################
 #
 #
+echo "STAP 13 Applicaties installeren mbv Winget op Windows Desktop gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+#
+#
 Write-Host "STAP 13 Applicaties installeren mbv Winget op Windows Desktop gestart" -ForegroundColor White
-Write-Log "STAP 13 Applicaties installeren mbv Winget op Windows Desktop gestart"
 #
 #
 #   Windows Desktop
@@ -607,7 +584,7 @@ if ($osInfo.ProductType -eq 1) {
 }
 #
 #
-Write-Log "STAP 13 Applicaties installeren mbv Winget op Windows Desktop voltooid"
+echo "STAP 13 Applicaties installeren mbv Winget op Windows Desktop voltooid" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ###########################################
@@ -615,8 +592,10 @@ Write-Log "STAP 13 Applicaties installeren mbv Winget op Windows Desktop voltooi
 #   ###########################################
 #
 #
+echo "STAP 14 Applicaties installeren mbv Winget gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
+#
+#
 Write-Host "STAP 14 Applicaties installeren mbv Winget gestart" -ForegroundColor White
-Write-Log "STAP 14 Applicaties installeren mbv Winget gestart"
 #
 #
 #   ####################
@@ -739,8 +718,7 @@ echo "STAP 15 Winget update software" | Add-Content c:\Scripts\VM-OOBE-LOG.txt
 #   Stap 16 Powershell klaarmaken voor gebruik
 #   ###########################################
 #
-Write-Host "STAP 16 Powershell klaarmaken voor gebruik gestart"
-Write-Log "STAP 16 Powershell klaarmaken voor gebruik gestart"
+echo "STAP 16 Powershell klaarmaken voor gebruik gestart" | Add-Content c:\Scripts\VM-OOBE-LOG.txt 
 #
 #
 #   ###################
@@ -766,7 +744,6 @@ Try {
 }
 Catch {
     Write-Host "[Powershell 5] TLS Protocol versie 1.2 instellen zorgde voor een error"
-    Write-Log "[Powershell 5] TLS Protocol versie 1.2 instellen zorgde voor een error"
 } 
 
 #   Try {
@@ -795,7 +772,6 @@ Try {
 }
 Catch {
     Write-Host "[Powershell 5] NuGet Provider en Powershell Get bijwerken is niet gelukt"
-    Write-Log "[Powershell 5] NuGet Provider en Powershell Get bijwerken is niet gelukt"
 } 
 
 #   Try { 
@@ -820,7 +796,6 @@ Try {
 } 
 Catch {
     Write-Host "[Powershell 5] Powershell Module Windows Update installatie is niet gelukt"
-    Write-Log "[Powershell 5] Powershell Module Windows Update installatie is niet gelukt"
 } 
 
 #   Try { 
@@ -844,7 +819,6 @@ Try {
 } 
 Catch {
     Write-Host "Powershell 5 Remote Config is niet gelukt"
-    Write-Log "Powershell 5 Remote Config is niet gelukt"
 } 
 
 
@@ -864,7 +838,6 @@ Catch {
 
 
 Write-Host "[Powershell] Active Directory modules activeren (duurt soms erg lang) ..." -ForegroundColor White
-Write-Log "[Powershell] Active Directory modules activeren (duurt soms erg lang) ..."
 
 
 #   Windows Desktop
@@ -935,7 +908,6 @@ if ($MatchingIP) {
 #
 
 Write-Host "[Powershell] Help bijwerken ..."
-Write-Log "[Powershell] Help bijwerken ..."
 
 Update-Help -force -ea 0
 
@@ -984,7 +956,7 @@ Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config
 Invoke-WebRequest -URI https://raw.githubusercontent.com/jatutert/Windows-Config/refs/heads/main/PS-Windows-Active-Directory/ad_gebruikers.csv -OutFile "C:\Scripts\ad_gebruikers.csv" 
 #
 #
-Write-Log "Stap 17 Scripts downloaden is gereed"
+cmd /c "echo Stap 17 Scripts downloaden is gereed >> c:\Scripts\VM-OOBE-LOG.txt
 #
 #
 #   ###########################################
@@ -1002,7 +974,6 @@ if ($osInfo.ProductType -ne 1) {
     #
     #
     Write-Host "SSH Server installeren en configureren..."  -ForegroundColor White
-    Write-Log "SSH Server installeren en configureren..."
     #
     mkdir "$env:USERPROFILE\.TutSOFT\OOBE\SSH" -Force | Out-Null
     $OOBE_Config_SSH = "$env:USERPROFILE\.TutSOFT\OOBE\SSH\VM-OOBE-Config-SSH-Latest.ps1"
@@ -1026,7 +997,6 @@ if ($osInfo.ProductType -ne 1) {
     #
     #
     Write-Host "Windows WinRM service activeren en configureren..." -ForegroundColor White
-    Write-Log "Windows WinRM service activeren en configureren..."
     #
     mkdir "$env:USERPROFILE\.TutSOFT\OOBE\winrm" -Force | Out-Null
     $OOBE_Config_WinRM = "$env:USERPROFILE\.TutSOFT\OOBE\winrm\VM-OOBE-Windows-WinRM-Config-Latest.ps1"
@@ -1044,7 +1014,7 @@ if ($osInfo.ProductType -ne 1) {
     }
     #
     #
-    Write-Log "Stap 18 Windows Server SSH en WinRM is gereed"
+    cmd /c "echo Stap 18 Windows Server SSH en WinRM is gereed" >> c:\Scripts\VM-OOBE-LOG.txt
 } 
 #
 #
@@ -1081,16 +1051,14 @@ if ($osInfo.ProductType -ne 1) {
 #
 Try { 
     Write-Host "[Windows Firewall] WinRM HTTP configureren ..." -ForegroundColor White
-    Write-Log "[Windows Firewall] WinRM HTTP configureren ..."
     Set-NetFirewallRule -Name 'WINRM-HTTP-In-TCP' -RemoteAddress Any
 }
 Catch {
     Write-Host "[Windows Firewall] WinRM HTTP Configuratie is niet gelukt"
-    Write-Log "[Windows Firewall] WinRM HTTP Configuratie is niet gelukt"
 }
 #
 #
-Write-Log "STAP 19B Windows Firewall WinRM HTTP configuratie is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 19B Windows Firewall WinRM HTTP configuratie is voltooid"
 #
 #
 #   ###################
@@ -1100,7 +1068,6 @@ Write-Log "STAP 19B Windows Firewall WinRM HTTP configuratie is voltooid"
 #
 Try {
     Write-Host "[Windows Firewall] WinRM HTTP configureren ..." -ForegroundColor White
-    Write-Log "[Windows Firewall] WinRM HTTP configureren ..."
     New-NetFirewallRule `
     -Name "WinRM HTTPS" `
     -DisplayName "WinRM HTTPS" `
@@ -1113,11 +1080,10 @@ Try {
 } 
 Catch {
     Write-Host "[Windows Firewall] WinRM HTTPS Configuratie is niet gelukt"
-    Write-Log "[Windows Firewall] WinRM HTTPS Configuratie is niet gelukt"
 } 
 #
 #
-Write-Log "STAP 19C Windows Firewall WinRM HTTPS configuratie is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 19C Windows Firewall WinRM HTTPS configuratie is voltooid"
 #
 #
 #
@@ -1132,9 +1098,9 @@ Write-Log "STAP 19C Windows Firewall WinRM HTTPS configuratie is voltooid"
 #
 #
 
-Get-WindowsUpdate -Install -AcceptAll -IgnoreReboot | Tee-Object -FilePath "C:\Scripts\WindowsUpdate.log" -Append
+Get-WindowsUpdate -Install -AcceptAll -IgnoreReboot
 
-Write-Log "STAP 20 Installeren Windows Updates is voltooid"
+Add-Content -Path C:\Scripts\VM-OOBE-LOG.txt -Value "STAP 20 Installeren Windows Updates is voltooid"
 #
 #
 #   ###########################################
@@ -1147,8 +1113,6 @@ Write-Log "STAP 20 Installeren Windows Updates is voltooid"
 #   x
 #
 #
-
-Write-Log "Herstarten virtuele machine gestart ..."
 
 Start-Sleep -Seconds 5
 Restart-Computer -Force
