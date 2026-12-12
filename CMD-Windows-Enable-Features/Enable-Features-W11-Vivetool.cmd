@@ -50,6 +50,74 @@
 ::
 
 
+::  December 10, 2026
+::  https://itstechbased.com/enable-all-new-features-in-windows-11-26h2-huge-december-2026-update-build-26300-10248-or-kb5135566/
+
+vivetool /enable /id:61161304
+vivetool /enable /id:58381341
+vivetool /enable /id:57156807,57259990,58381341,58527096
+vivetool /enable /id:61188158
+vivetool /enable /id:27829265
+
+
+
+
+
+::  September 22, 2026
+::  https://itstechbased.com/how-to-enable-new-taskbar-start-menu-and-search-in-windows-11-25h2-main-release/
+vivetool /enable /id:61161244
+vivetool /enable /id:61754985
+vivetool /enable /id:62762248,62353331
+
+
+::  April 21, 2026
+::  https://itstechbased.com/enable-all-new-features-in-windows-11-25h2-huge-spring-2026-update-build-26200-8313-or-kb5083631/
+
+vivetool /enable /id:58989070
+vivetool /enable /id:59765208
+vivetool /enable /id:58778013
+vivetool /enable /id:56631583,56632969,58542295 
+
+
+::  March 17, 2026
+::  https://itstechbased.com/enable-all-new-features-in-windows-11-25h2-big-march-2026-update-build-26200-8106-or-kb5079391/
+vivetool /enable /id:58989021
+vivetool /enable /id:59265307,53343270
+
+
+
+::  March 6, 2026
+::  https://itstechbased.com/enable-new-start-menu-and-battery-icons-in-windows-11-25h2-march-2026-update/
+vivetool /enable /id:47205210
+vivetool /enable /id:56328729
+
+
+
+::  February 20, 2026
+::  https://itstechbased.com/how-to-enable-all-new-features-in-windows-11-25h2-big-february-2026-update-kb5077241-or-build-26200-7921/
+vivetool /enable /id:58989002
+vivetool /enable /id:57741219
+vivetool /enable /id:55994763
+
+
+::  December 22, 2025
+::  https://itstechbased.com/new-windows-11-25h2-features-new-modern-run-box-new-dialogs-and-more-how-to-enable/
+vivetool /enable /id:57156807,57259990,58381341,58527096
+vivetool /enable /id:59359094
+
+::  December 4, 2025
+::  https://itstechbased.com/how-to-enable-all-new-features-from-the-biggest-windows-11-25h2-december-update-kb5070311-or-build-26200-7309/
+
+vivetool /enable /id:53343270
+vivetool /enable /id:59265307
+vivetool /enable /id:45690266
+vivetool /enable /id:55994763,59162732
+vivetool /enable /id:58047213
+
+
+vivetool /enable /id:57048237
+
+
 
 ::
 :: April 7, 2025
